@@ -35,8 +35,8 @@ enum ParamType : FFUInt32
 
 static CFFGLPluginInfo PluginInfo(
 	PluginFactory< SliceOutline >,
-	"SLOT",                         // ID unik, maks 4 karakter
-	"Slice Outline",                // Nama plugin
+	"SCSO",                         // ID unik, maks 4 karakter
+	"SC SliceOutline",            // Nama plugin
 	2, 1,                           // versi API
 	1, 0,                           // versi plugin
 	FF_EFFECT,
