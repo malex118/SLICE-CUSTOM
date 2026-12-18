@@ -1,0 +1,44 @@
+name: Build SliceOutline FFGL
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil FFGL SDK Resolume
+        shell: pwsh
+        run: git clone --depth 1 https://github.com/resolume/ffgl.git sdk
+
+      - name: Salin plugin ke SDK dan buat project
+        shell: pwsh
+        run: |
+          # cari source di mana pun lokasinya di repo
+          $cpp = Get-ChildItem -Path . -Recurse -Filter SliceOutline.cpp | Where-Object { $_.FullName -notmatch '\\sdk\\' } | Select-Object -First 1
+          if (-not $cpp) { throw "SliceOutline.cpp tidak ditemukan di repo. Upload folder 'plugin' ke root repo." }
+          Write-Host "Source ditemukan di: $($cpp.DirectoryName)"
+          New-Item -ItemType Directory -Force sdk/source/plugins/SliceOutline | Out-Null
+          Copy-Item "$($cpp.DirectoryName)\*" sdk/source/plugins/SliceOutline/ -Include *.cpp,*.h
+
+          $src = Get-Content sdk/build/windows/Gradient.vcxproj -Raw
+          $src = $src.Replace('Gradients\FFGLGradients', 'SliceOutline\SliceOutline')
+          $src = $src.Replace('6858F0CB-DE74-406F-B56A-CC5514CAA952', 'B1C0D2E3-4F56-4789-A0B1-C2D3E4F50617')
+          $src = $src.Replace('<PlatformToolset>v142</PlatformToolset>', '<PlatformToolset>v143</PlatformToolset>')
+          $src = $src.Replace('<WindowsTargetPlatformVersion>10.0.18362.0</WindowsTargetPlatformVersion>', '<WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>')
+          # runtime statis supaya DLL tidak butuh VC++ redistributable di PC target
+          $src = $src.Replace('<RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>', '<RuntimeLibrary>MultiThreaded</RuntimeLibrary>')
+          Set-Content sdk/build/windows/SliceOutline.vcxproj $src -Encoding UTF8
+
+      - name: Build (Release x64)
+        shell: pwsh
+        run: msbuild sdk/build/windows/SliceOutline.vcxproj /p:Configuration=Release /p:Platform=x64 /m
+
+      - name: Upload DLL
+        uses: actions/upload-artifact@v4
+        with:
+          name: SliceOutline-dll
+          path: sdk/binaries/x64/Release/*.dll
