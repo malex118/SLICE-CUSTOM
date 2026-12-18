@@ -33,6 +33,9 @@ jobs:
           $src = $src.Replace('<RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>', '<RuntimeLibrary>MultiThreaded</RuntimeLibrary>')
           Set-Content sdk/build/windows/SliceOutline.vcxproj $src -Encoding UTF8
 
+      - name: Setup MSBuild
+        uses: microsoft/setup-msbuild@v2
+
       - name: Build (Release x64)
         shell: pwsh
         run: msbuild sdk/build/windows/SliceOutline.vcxproj /p:Configuration=Release /p:Platform=x64 /m
