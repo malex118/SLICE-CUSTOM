@@ -33,6 +33,13 @@ jobs:
           $src = $src.Replace('<RuntimeLibrary>MultiThreadedDLL</RuntimeLibrary>', '<RuntimeLibrary>MultiThreaded</RuntimeLibrary>')
           Set-Content sdk/build/windows/SliceOutline.vcxproj $src -Encoding UTF8
 
+      - name: Cek nama plugin di source
+        shell: pwsh
+        run: |
+          $f = Get-Content sdk/source/plugins/SliceOutline/SliceOutline.cpp -Raw
+          if ($f -notmatch 'SC SliceOutline') { throw "SliceOutline.cpp di repo masih versi LAMA (nama belum SC SliceOutline). Upload ulang plugin/SliceOutline.cpp yang baru." }
+          Write-Host "OK: nama plugin = SC SliceOutline, ID = SCSO"
+
       - name: Setup MSBuild
         uses: microsoft/setup-msbuild@v2
 
@@ -40,8 +47,14 @@ jobs:
         shell: pwsh
         run: msbuild sdk/build/windows/SliceOutline.vcxproj /p:Configuration=Release /p:Platform=x64 /m
 
+      - name: Ganti nama file DLL
+        shell: pwsh
+        run: |
+          Rename-Item sdk/binaries/x64/Release/SliceOutline.dll SC_SliceOutline.dll
+          Get-ChildItem sdk/binaries/x64/Release
+
       - name: Upload DLL
         uses: actions/upload-artifact@v4
         with:
-          name: SliceOutline-dll
-          path: sdk/binaries/x64/Release/*.dll
+          name: SC-SliceOutline-dll
+          path: sdk/binaries/x64/Release/SC_SliceOutline.dll
